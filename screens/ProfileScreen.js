@@ -10,7 +10,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { signOut } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 import { useUser } from '../context/UserContext';
+import { useVault } from '../context/VaultContext';
 import PreferenceCard from '../components/PreferenceCard';
 import Chip from '../components/Chip';
 
@@ -30,6 +33,7 @@ const colors = {
 export default function ProfileScreen({ navigation }) {
   const insets = useSafeAreaInsets();
   const { user, email, loading, resetToDefaults } = useUser();
+  const { clearVault } = useVault();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
@@ -57,6 +61,10 @@ export default function ProfileScreen({ navigation }) {
     setLogoutError('');
     setLoggingOut(true);
     try {
+      if (auth) {
+        await signOut(auth);
+      }
+      clearVault();
       resetToDefaults();
       const parent = navigation.getParent();
       if (parent) {
@@ -146,8 +154,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   scroll: {
+    flexGrow: 1,
+    justifyContent: 'center',
     padding: 20,
-    paddingTop: 16,
   },
   header: {
     backgroundColor: colors.card,

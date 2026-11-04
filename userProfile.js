@@ -1,52 +1,37 @@
 import {
-  addDoc,
-  collection,
-  getDocs,
-  query,
+  doc,
+  getDoc,
   serverTimestamp,
-  where,
+  setDoc,
 } from 'firebase/firestore';
 import { db } from './firebaseConfig';
 
-const USERS_COLLECTION = 'users';
-
-export async function findUserByEmail(email) {
+export async function ensureUserProfile(uid, email) {
   if (!db) {
     throw { code: 'unavailable' };
   }
-  const clean = (email || '').trim().toLowerCase();
-  const q = query(
-    collection(db, USERS_COLLECTION),
-    where('email', '==', clean),
-  );
-  const snapshot = await getDocs(q);
-  if (snapshot.empty) {
-    return null;
-  }
-  const docSnap = snapshot.docs[0];
-  return { id: docSnap.id, ...docSnap.data() };
-}
-
-export async function createUserDocument(email, password) {
-  if (!db) {
-    throw { code: 'unavailable' };
+  const ref = doc(db, 'users', uid);
+  const snapshot = await getDoc(ref);
+  if (snapshot.exists()) {
+    return { id: snapshot.id, ...snapshot.data() };
   }
   const cleanEmail = (email || '').trim().toLowerCase();
-  const safePassword = password || '';
-  const existing = await findUserByEmail(cleanEmail);
-  if (existing) {
-    throw { code: 'auth/email-already-in-use' };
-  }
-  const ref = await addDoc(collection(db, USERS_COLLECTION), {
+  await setDoc(ref, {
     email: cleanEmail,
-    password: safePassword,
     createdAt: serverTimestamp(),
   });
-  return ref;
+  return null;
 }
 
-export async function getUserProfileByEmail(email) {
-  return findUserByEmail(email);
+export async function getUserProfile(uid) {
+  if (!db) {
+    throw { code: 'unavailable' };
+  }
+  const snapshot = await getDoc(doc(db, 'users', uid));
+  if (!snapshot.exists()) {
+    return null;
+  }
+  return { id: snapshot.id, ...snapshot.data() };
 }
 
 export function formatFirestoreDate(timestamp) {

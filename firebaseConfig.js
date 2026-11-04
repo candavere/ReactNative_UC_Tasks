@@ -1,4 +1,5 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { getFirestore, initializeFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -22,9 +23,11 @@ export const isFirebaseConfigured = Boolean(
 
 let app = null;
 let db = null;
+let auth = null;
 
 if (isFirebaseConfigured) {
   app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  auth = getAuth(app);
   try {
     db = initializeFirestore(app, { experimentalForceLongPolling: true });
   } catch (e) {
@@ -32,5 +35,5 @@ if (isFirebaseConfigured) {
   }
 }
 
-export { app, db };
+export { app, db, auth };
 export default firebaseConfig;

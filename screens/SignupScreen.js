@@ -16,8 +16,10 @@ import {
   normalizeEmail,
   passwordsMatch,
 } from '../validation';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 import { getSignupErrorMessage } from '../authErrors';
-import { createUserDocument, findUserByEmail } from '../userProfile';
+import { ensureUserProfile } from '../userProfile';
 import { useUser } from '../context/UserContext';
 import { colors, shortHeight, spacing, typography } from '../theme';
 
@@ -58,17 +60,11 @@ export default function SignupScreen({ navigation }) {
     setLoading(true);
     try {
       const trimmedEmail = normalizeEmail(email);
-      const existing = await findUserByEmail(trimmedEmail);
-      if (existing) {
-        setFormError(
-          'An account already exists with that email address. Try logging in instead.',
-        );
-        if (__DEV__) {
-          setDebugCode('auth/email-already-in-use');
-        }
-        return;
+      if (!auth) {
+        throw { code: 'unavailable' };
       }
-      await createUserDocument(trimmedEmail, password);
+      const userCredential = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
+      await ensureUserProfile(userCredential.user.uid, trimmedEmail);
       await loginAs(trimmedEmail);
       navigation.replace('Tabs');
     } catch (error) {

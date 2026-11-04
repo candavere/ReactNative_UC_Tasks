@@ -12,8 +12,10 @@ import {
   isLoginPasswordPresent,
   normalizeEmail,
 } from '../validation';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 import { getLoginErrorMessage } from '../authErrors';
-import { findUserByEmail } from '../userProfile';
+import { ensureUserProfile } from '../userProfile';
 import { useUser } from '../context/UserContext';
 import { colors, shortHeight, spacing, typography } from '../theme';
 
@@ -43,26 +45,11 @@ export default function LoginScreen({ navigation }) {
     setLoading(true);
     try {
       const clean = normalizeEmail(email);
-      const existing = await findUserByEmail(clean);
-      if (!existing) {
-        setFormError(
-          'No account was found with that email address. Please sign up first.',
-        );
-        if (__DEV__) {
-          setDebugCode('auth/user-not-found');
-        }
-        return;
+      if (!auth) {
+        throw { code: 'unavailable' };
       }
-      const savedPassword = existing.password || '';
-      if (savedPassword !== password) {
-        setFormError(
-          'Check your email and password, or sign up if you do not have an account yet.',
-        );
-        if (__DEV__) {
-          setDebugCode('auth/wrong-password');
-        }
-        return;
-      }
+      const userCredential = await signInWithEmailAndPassword(auth, clean, password);
+      await ensureUserProfile(userCredential.user.uid, clean);
       await loginAs(clean);
       navigation.replace('Tabs');
     } catch (error) {

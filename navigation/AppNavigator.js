@@ -3,8 +3,9 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import HomePlaceholder from '../screens/HomePlaceholder';
-import VaultPlaceholder from '../screens/VaultPlaceholder';
+import ExperiencesScreen from '../screens/ExperiencesScreen';
+import ExperienceFormScreen from '../screens/ExperienceFormScreen';
+import VaultScreen from '../screens/VaultScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
 import LoginScreen from '../screens/LoginScreen';
@@ -38,12 +39,12 @@ function TabNavigator() {
     >
       <Tabs.Screen
         name="HomeTab"
-        component={HomePlaceholder}
-        options={{ title: 'Home' }}
+        component={ExperiencesScreen}
+        options={{ title: 'Experiences' }}
       />
       <Tabs.Screen
         name="Vault"
-        component={VaultPlaceholder}
+        component={VaultScreen}
         options={{ title: 'Vault' }}
       />
       <Tabs.Screen
@@ -85,6 +86,11 @@ export default function AppNavigator() {
           name="EditProfile"
           component={EditProfileScreen}
           options={{ title: 'Edit Profile' }}
+        />
+        <Stack.Screen
+          name="ExperienceForm"
+          component={ExperienceFormScreen}
+          options={{ title: 'Experience' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
