@@ -26,7 +26,7 @@ import { colors, shortHeight, spacing, typography } from '../theme';
 export default function SignupScreen({ navigation }) {
   const { height } = useWindowDimensions();
   const isShort = height < shortHeight;
-  const { loginAs } = useUser();
+  const { beginProfileSetup } = useUser();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -65,8 +65,8 @@ export default function SignupScreen({ navigation }) {
       }
       const userCredential = await createUserWithEmailAndPassword(auth, trimmedEmail, password);
       await ensureUserProfile(userCredential.user.uid, trimmedEmail);
-      await loginAs(trimmedEmail);
-      navigation.replace('Tabs');
+      await beginProfileSetup(trimmedEmail);
+      navigation.replace('ProfileSetup');
     } catch (error) {
       console.log(error?.code, error?.message, error);
       setFormError(getSignupErrorMessage(error));

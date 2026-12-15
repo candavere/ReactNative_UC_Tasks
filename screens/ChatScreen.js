@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -17,7 +18,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
-import { GiftedChat } from 'react-native-gifted-chat';
+import { GiftedChat, InputToolbar } from 'react-native-gifted-chat';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ChatBackground from '../components/ChatBackground';
@@ -438,34 +439,128 @@ export default function ChatScreen({ navigation }) {
   }
 
   function renderActions() {
+    if (attachment) {
+      const thumbUri =
+        attachment.uri ||
+        'data:' + (attachment.mimeType || 'image/jpeg') + ';base64,' + attachment.base64;
+      return (
+        <View style={styles.attachmentWrap}>
+          <Image source={{ uri: thumbUri }} style={styles.attachmentThumb} />
+          <Pressable
+            onPress={() => setAttachment(null)}
+            accessibilityRole="button"
+            accessibilityLabel="Remove attached photo"
+            hitSlop={8}
+            style={styles.attachmentRemove}
+          >
+            <Ionicons name="close-circle" size={18} color={colors.text} />
+          </Pressable>
+        </View>
+      );
+    }
+
+    const mediaDisabled = sending || recording;
+    const micDisabled = sending;
+
     return (
       <View style={styles.actions}>
         <Pressable
           onPress={() => pickImage(false)}
+          disabled={mediaDisabled}
           accessibilityRole="button"
           accessibilityLabel="Attach a photo from the library"
-          hitSlop={6}
+          accessibilityState={{ disabled: mediaDisabled }}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && !mediaDisabled && styles.actionPressed,
+          ]}
         >
-          <Ionicons name="image-outline" size={22} color={colors.primary} />
+          <Ionicons
+            name="image-outline"
+            size={22}
+            color={mediaDisabled ? colors.textMuted : colors.primary}
+          />
         </Pressable>
         <Pressable
           onPress={() => pickImage(true)}
+          disabled={mediaDisabled}
           accessibilityRole="button"
           accessibilityLabel="Take a photo"
-          hitSlop={6}
+          accessibilityState={{ disabled: mediaDisabled }}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && !mediaDisabled && styles.actionPressed,
+          ]}
         >
-          <Ionicons name="camera-outline" size={22} color={colors.primary} />
+          <Ionicons
+            name="camera-outline"
+            size={22}
+            color={mediaDisabled ? colors.textMuted : colors.primary}
+          />
         </Pressable>
         <Pressable
           onPressIn={startRecording}
           onPressOut={stopRecording}
+          disabled={micDisabled}
           accessibilityRole="button"
           accessibilityLabel="Hold to record a voice message"
-          hitSlop={6}
+          accessibilityState={{ disabled: micDisabled }}
+          style={({ pressed }) => [
+            styles.actionButton,
+            pressed && !micDisabled && styles.actionPressed,
+          ]}
         >
-          <Ionicons name="mic-outline" size={22} color={colors.primary} />
+          <Ionicons
+            name="mic-outline"
+            size={22}
+            color={
+              micDisabled
+                ? colors.textMuted
+                : recording
+                  ? colors.error
+                  : colors.primary
+            }
+          />
         </Pressable>
       </View>
+    );
+  }
+
+  function renderSend(props) {
+    const trimmed = (props.text || '').trim();
+    const canSend = !sending && (trimmed.length > 0 || Boolean(attachment));
+    return (
+      <Pressable
+        onPress={() => {
+          if (canSend && props.onSend) {
+            props.onSend([{ text: trimmed }], true);
+          }
+        }}
+        disabled={!canSend}
+        accessibilityRole="button"
+        accessibilityLabel="Send message"
+        accessibilityState={{ disabled: !canSend }}
+        style={styles.sendTarget}
+      >
+        <View
+          style={[
+            styles.sendCircle,
+            canSend ? styles.sendCircleActive : styles.sendCircleDisabled,
+          ]}
+        >
+          <Ionicons name="arrow-up" size={20} color={colors.textOnPrimary} />
+        </View>
+      </Pressable>
+    );
+  }
+
+  function renderInputToolbar(props) {
+    return (
+      <InputToolbar
+        {...props}
+        containerStyle={styles.toolbarContainer}
+        primaryStyle={styles.composerSurface}
+      />
     );
   }
 
@@ -482,19 +577,6 @@ export default function ChatScreen({ navigation }) {
           </View>
         ) : null}
         {errorText !== '' ? <FormBanner message={errorText} /> : null}
-        {attachment ? (
-          <View style={styles.attachmentRow}>
-            <Ionicons name="image" size={16} color={colors.textMuted} />
-            <Text style={styles.attachmentText}>Photo attached</Text>
-            <Pressable
-              onPress={() => setAttachment(null)}
-              accessibilityRole="button"
-              accessibilityLabel="Remove attached photo"
-            >
-              <Ionicons name="close" size={18} color={colors.textMuted} />
-            </Pressable>
-          </View>
-        ) : null}
         {recording ? (
           <View style={styles.recordingRow}>
             <Waveform levels={levels} />
@@ -573,6 +655,8 @@ export default function ChatScreen({ navigation }) {
           colorScheme="light"
           renderTypingIndicator={() => (thinking ? <ThinkingIndicator /> : null)}
           renderActions={renderActions}
+          renderSend={renderSend}
+          renderInputToolbar={renderInputToolbar}
           renderChatFooter={renderFooter}
           renderChatEmpty={() => (
             <View style={styles.empty}>
@@ -594,10 +678,11 @@ export default function ChatScreen({ navigation }) {
               paddingBottom: spacing.md,
             },
           }}
-          minInputToolbarHeight={56}
+          minInputToolbarHeight={62}
           textInputProps={{
             placeholder: 'Message',
             placeholderTextColor: colors.placeholder,
+            style: styles.composerInput,
           }}
         />
       </View>
@@ -733,11 +818,82 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 9,
   },
+  toolbarContainer: {
+    backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs + 2,
+  },
+  composerSurface: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.lg,
+    minHeight: touchTarget,
+    paddingHorizontal: spacing.xs,
+  },
+  composerInput: {
+    ...typography.body,
+    color: colors.text,
+    paddingTop: 9,
+    paddingBottom: 9,
+    paddingHorizontal: spacing.xs,
+  },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xs,
+    gap: spacing.xs,
+  },
+  actionButton: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+  },
+  actionPressed: {
+    backgroundColor: colors.accentSoft,
+  },
+  attachmentWrap: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentThumb: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.sm,
+    backgroundColor: colors.accentSoft,
+  },
+  attachmentRemove: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    backgroundColor: colors.card,
+    borderRadius: 9,
+  },
+  sendTarget: {
+    width: touchTarget,
+    height: touchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sendCircleActive: {
+    backgroundColor: colors.primary,
+  },
+  sendCircleDisabled: {
+    backgroundColor: colors.primaryDisabled,
   },
   keyNotice: {
     marginHorizontal: spacing.md,
@@ -750,18 +906,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.text,
     marginBottom: spacing.xs,
-  },
-  attachmentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-  },
-  attachmentText: {
-    ...typography.caption,
-    color: colors.textMuted,
-    flex: 1,
   },
   recordingRow: {
     paddingVertical: spacing.xs,

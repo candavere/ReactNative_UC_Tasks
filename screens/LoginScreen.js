@@ -50,8 +50,8 @@ export default function LoginScreen({ navigation }) {
       }
       const userCredential = await signInWithEmailAndPassword(auth, clean, password);
       await ensureUserProfile(userCredential.user.uid, clean);
-      await loginAs(clean);
-      navigation.replace('Tabs');
+      const result = await loginAs(clean);
+      navigation.replace(result && result.setupPending ? 'ProfileSetup' : 'Tabs');
     } catch (error) {
       console.log(error?.code, error?.message, error);
       setFormError(getLoginErrorMessage(error));

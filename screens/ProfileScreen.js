@@ -16,6 +16,7 @@ import { useUser } from '../context/UserContext';
 import { useVault } from '../context/VaultContext';
 import PreferenceCard from '../components/PreferenceCard';
 import Chip from '../components/Chip';
+import { TIME_OPTIONS } from '../components/ProfileForm';
 
 const colors = {
   background: '#F1F0FA',
@@ -45,13 +46,16 @@ export default function ProfileScreen({ navigation }) {
     );
   }
 
-  const morbillion = 1000000000000;
   const budgetLabel =
-    user.budgetPref === morbillion
-      ? '1 Morbillion Dollars/outing'
-      : '\u20B9' + user.budgetPref + ' / outing';
-  const timeLabel =
-    user.timePref === 6 ? 'Half Day' : user.timePref + ' Hours Max';
+    user.budgetPref != null
+      ? '\u20B9' + user.budgetPref + ' / outing'
+      : 'Not set';
+  const matchedTime = TIME_OPTIONS.find((option) => option.value === user.timePref);
+  const timeLabel = matchedTime
+    ? matchedTime.label
+    : user.timePref != null
+      ? user.timePref + ' hrs'
+      : 'Not set';
 
   function handleEdit() {
     navigation.navigate('EditProfile');
@@ -90,8 +94,8 @@ export default function ProfileScreen({ navigation }) {
               <Ionicons name="person" size={52} color={colors.muted} />
             </View>
           )}
-          <Text style={styles.name}>{user.name}</Text>
-          <Text style={styles.bio}>{user.bio}</Text>
+          <Text style={styles.name}>{user.name || 'No name'}</Text>
+          {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
           {email !== '' ? <Text style={styles.email}>{email}</Text> : null}
         </View>
         <View style={styles.row}>
@@ -109,7 +113,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
         <Text style={styles.section}>Interests</Text>
         <View style={styles.chips}>
-          {user.interests.map((item) => (
+          {(user.interests || []).map((item) => (
             <Chip key={item} label={item} selected={false} onPress={() => {}} />
           ))}
         </View>

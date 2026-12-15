@@ -1,13 +1,18 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
+import { useUser } from '../context/UserContext';
+import LoadingView from '../components/LoadingView';
 import ExperiencesScreen from '../screens/ExperiencesScreen';
 import ExperienceFormScreen from '../screens/ExperienceFormScreen';
 import VaultScreen from '../screens/VaultScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import EditProfileScreen from '../screens/EditProfileScreen';
+import ProfileSetupScreen from '../screens/ProfileSetupScreen';
 import LoginScreen from '../screens/LoginScreen';
 import SignupScreen from '../screens/SignupScreen';
 import ChatScreen from '../screens/ChatScreen';
@@ -67,10 +72,44 @@ function TabNavigator() {
 }
 
 export default function AppNavigator() {
+  const { loginAs, isProfileSetupPending } = useUser();
+  const [initialRoute, setInitialRoute] = useState(auth ? null : 'Login');
+
+  useEffect(() => {
+    if (!auth) {
+      return undefined;
+    }
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      unsubscribe();
+      if (!active) {
+        return;
+      }
+      if (!fbUser) {
+        setInitialRoute('Login');
+        return;
+      }
+      const userEmail = fbUser.email || '';
+      await loginAs(userEmail);
+      const pending = await isProfileSetupPending(userEmail);
+      if (active) {
+        setInitialRoute(pending ? 'ProfileSetup' : 'Tabs');
+      }
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
+
+  if (!initialRoute) {
+    return <LoadingView />;
+  }
+
   return (
     <NavigationContainer>
       <Stack.Navigator
-        initialRouteName="Login"
+        initialRouteName={initialRoute}
         screenOptions={{
           headerStyle: { backgroundColor: colors.headerBg },
           headerTintColor: colors.headerText,
@@ -86,6 +125,16 @@ export default function AppNavigator() {
           name="Signup"
           component={SignupScreen}
           options={{ title: 'Sign Up', headerShown: false }}
+        />
+        <Stack.Screen
+          name="ProfileSetup"
+          component={ProfileSetupScreen}
+          options={{
+            title: 'Set up your profile',
+            headerBackVisible: false,
+            headerLeft: () => null,
+            gestureEnabled: false,
+          }}
         />
         <Stack.Screen
           name="Tabs"
