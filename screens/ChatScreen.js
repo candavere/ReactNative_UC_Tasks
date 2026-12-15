@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -502,7 +501,7 @@ export default function ChatScreen({ navigation }) {
             <Text style={styles.recordingText}>Recording</Text>
           </View>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.quickRow}>
+        <View style={styles.quickRow}>
           {QUICK_REPLIES.map((label) => (
             <Chip
               key={label}
@@ -511,7 +510,7 @@ export default function ChatScreen({ navigation }) {
               onPress={() => performSend(label, null)}
             />
           ))}
-        </ScrollView>
+        </View>
       </View>
     );
   }
@@ -773,13 +772,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   quickRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     paddingHorizontal: spacing.md,
-    paddingBottom: spacing.xs,
+    paddingTop: spacing.sm,
   },
   empty: {
+    flex: 1,
     alignItems: 'center',
-    paddingTop: 60,
+    justifyContent: 'center',
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.xl,
+    // GiftedChat wraps renderChatEmpty in scaleY(-1) when isInverted is false.
+    transform: [{ scaleY: -1 }],
   },
   emptyText: {
     ...typography.body,
