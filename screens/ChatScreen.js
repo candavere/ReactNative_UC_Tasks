@@ -10,7 +10,13 @@ import {
 import { BlurView } from 'expo-blur';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
-import { Audio } from 'expo-av';
+import {
+  RecordingPresets,
+  requestRecordingPermissionsAsync,
+  setAudioModeAsync,
+  useAudioRecorder,
+  useAudioRecorderState,
+} from 'expo-audio';
 import { Ionicons } from '@expo/vector-icons';
 import { GiftedChat } from 'react-native-gifted-chat';
 import { useIsFocused } from '@react-navigation/native';
@@ -53,8 +59,12 @@ export default function ChatScreen({ navigation }) {
   const pendingRestoreRef = useRef(-1);
   const abortRef = useRef(null);
   const firstTokenRef = useRef(false);
-  const recordingRef = useRef(null);
-  const meterTimerRef = useRef(null);
+  const recorder = useAudioRecorder({
+    ...RecordingPresets.HIGH_QUALITY,
+    isMeteringEnabled: true,
+    directory: 'document',
+  });
+  const recorderState = useAudioRecorderState(recorder, 120);
 
   const [hasKey, setHasKey] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -117,15 +127,17 @@ export default function ChatScreen({ navigation }) {
   }, [isFocused, reloadToken, applyMessages]);
 
   useEffect(() => {
+    if (!recording || typeof recorderState.metering !== 'number') {
+      return;
+    }
+    const level = Math.max(0, Math.min(1, (recorderState.metering + 60) / 60));
+    setLevels((previous) => [...previous.slice(-23), level]);
+  }, [recording, recorderState.metering]);
+
+  useEffect(() => {
     return () => {
       if (abortRef.current) {
         abortRef.current.abort();
-      }
-      if (meterTimerRef.current) {
-        clearInterval(meterTimerRef.current);
-      }
-      if (recordingRef.current) {
-        recordingRef.current.stopAndUnloadAsync().catch(() => {});
       }
     };
   }, []);
@@ -388,53 +400,31 @@ export default function ChatScreen({ navigation }) {
       return;
     }
     try {
-      const permission = await Audio.requestPermissionsAsync();
+      const permission = await requestRecordingPermissionsAsync();
       if (!permission.granted) {
         setErrorText('Microphone permission is needed for voice input.');
         return;
       }
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-      const item = new Audio.Recording();
-      await item.prepareToRecordAsync(Audio.RecordingOptionsPresets.HIGH_QUALITY);
-      await item.startAsync();
-      recordingRef.current = item;
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await recorder.prepareToRecordAsync();
+      recorder.record();
+      setLevels([]);
       setRecording(true);
       setErrorText('');
-      meterTimerRef.current = setInterval(async () => {
-        try {
-          const status = await item.getStatusAsync();
-          const value = status.metering;
-          if (typeof value === 'number' && Number.isFinite(value)) {
-            const level = Math.max(0, Math.min(1, (value + 60) / 60));
-            setLevels((previous) => [...previous.slice(-23), level]);
-          }
-        } catch (e) {
-          return;
-        }
-      }, 120);
     } catch (e) {
       setErrorText('Voice recording is not available on this device.');
     }
   }
 
   async function stopRecording() {
-    if (meterTimerRef.current) {
-      clearInterval(meterTimerRef.current);
-      meterTimerRef.current = null;
-    }
-    const item = recordingRef.current;
-    recordingRef.current = null;
-    setRecording(false);
-    setLevels([]);
-    if (!item) {
+    if (!recorder.isRecording) {
       return;
     }
+    setRecording(false);
+    setLevels([]);
     try {
-      await item.stopAndUnloadAsync();
-      const uri = item.getURI();
+      await recorder.stop();
+      const uri = recorder.uri;
       const encoded = await fileToBase64(uri);
       if (!encoded || encoded.base64 === '') {
         setErrorText('The recording could not be read. Try again.');

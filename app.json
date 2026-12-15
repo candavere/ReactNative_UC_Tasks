@@ -29,7 +29,9 @@
           "photosPermission": "Allow access to your photos to set a profile picture."
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-audio",
+      "expo-asset"
     ]
   }
 }
