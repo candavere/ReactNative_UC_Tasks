@@ -104,5 +104,7 @@ the documented behaviour: 503 for `gemini-4-hydrogen`, a JSON array without
 `alt=sse`, and split SSE events with it. The 200 for `gemini-3.8-flash` is the
 one supplied in the task brief from a curl run on this machine. On a native
 build these same `console.log` calls print to the Metro console; on the web
-build they print to the browser console, which is where the log above was
-captured. No real key was logged, committed, or placed in the screenshot.
+build they print to the browser console and were also mirrored in the Expo
+terminal. The log above was captured from the browser console and matches the
+Expo terminal output line for line. No real key was logged, committed, or
+placed in the screenshot.
