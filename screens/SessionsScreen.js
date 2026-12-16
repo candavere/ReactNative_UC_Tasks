@@ -46,7 +46,11 @@ export default function SessionsScreen({ navigation }) {
     }
   }, []);
 
-  useFocusEffect(load);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   async function openThread(id) {
     try {
